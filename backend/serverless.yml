@@ -1,0 +1,108 @@
+service: property-hub-backend
+
+provider:
+  name: aws
+  runtime: nodejs18.x
+  region: us-east-1
+  environment:
+    BOOKINGS_TABLE: property-hub-bookings
+    PROPERTIES_TABLE: property-hub-properties
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:PutItem
+            - dynamodb:GetItem
+            - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
+            - dynamodb:Scan
+            - dynamodb:Query
+          Resource:
+            - arn:aws:dynamodb:us-east-1:562880556264:table/property-hub-bookings
+            - arn:aws:dynamodb:us-east-1:562880556264:table/property-hub-bookings/index/propertyDatesIndex
+            - arn:aws:dynamodb:us-east-1:562880556264:table/property-hub-properties
+
+functions:
+  hello:
+    handler: handler.hello
+    events:
+      - http:
+          path: hello
+          method: get
+          cors: true
+          private: false
+
+  listProperties:
+    handler: handler.listProperties
+    events:
+      - http:
+          path: properties
+          method: get
+          cors: true
+          private: false
+
+  getProperty:
+    handler: handler.getProperty
+    events:
+      - http:
+          path: properties/{propertyId}
+          method: get
+          cors: true
+
+  getAvailability:
+    handler: handler.getAvailability
+    events:
+      - http:
+          path: properties/{propertyId}/availability
+          method: get
+          cors: true
+          private: false
+
+  createBooking:
+    handler: handler.createBooking
+    events:
+      - http:
+          path: bookings
+          method: post
+          cors: true
+          private: false
+
+resources:
+  Resources:
+    BookingsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: ${self:provider.environment.BOOKINGS_TABLE}
+        AttributeDefinitions:
+          - AttributeName: bookingId
+            AttributeType: S
+          - AttributeName: propertyId
+            AttributeType: S
+          - AttributeName: checkInDate
+            AttributeType: S
+        KeySchema:
+          - AttributeName: bookingId
+            KeyType: HASH
+        GlobalSecondaryIndexes:
+          - IndexName: propertyDatesIndex
+            KeySchema:
+              - AttributeName: propertyId
+                KeyType: HASH
+              - AttributeName: checkInDate
+                KeyType: RANGE
+            Projection:
+              ProjectionType: ALL
+        BillingMode: PAY_PER_REQUEST
+
+    PropertiesTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: property-hub-properties
+        AttributeDefinitions:
+          - AttributeName: propertyId
+            AttributeType: S
+        KeySchema:
+          - AttributeName: propertyId
+            KeyType: HASH
+        BillingMode: PAY_PER_REQUEST
