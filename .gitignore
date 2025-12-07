@@ -8,8 +8,12 @@
 node_modules/
 **/node_modules/
 
-# Build artifacts
+# Serverless Framework
 .serverless/
+serverless.yml
+*.serverless.yml
+
+# Build artifacts
 .next/
 dist/
 build/
